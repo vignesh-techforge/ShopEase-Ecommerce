@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Your Cart{% endblock %}
+{% block content %}
+<h1>Your Cart</h1>
+{% if items %}
+  <div class="cart-layout">
+    <div class="card table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Product</th><th>Price</th><th>Quantity</th><th>Subtotal</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+          <tr>
+            <td data-label="Product">
+              <a href="{{ url_for('product_detail', product_id=item.product_id) }}"><strong>{{ item.name }}</strong></a>
+              <div class="muted small">{{ item.category }}</div>
+              {% if item.quantity > item.stock %}
+                <div class="text-danger small">Only {{ item.stock }} in stock &ndash; please reduce the quantity.</div>
+              {% endif %}
+            </td>
+            <td data-label="Price">{{ item.price|money }}</td>
+            <td data-label="Quantity">
+              <div class="qty-controls">
+                <form method="post" action="{{ url_for('cart_update', item_id=item.item_id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-outline btn-sm" type="submit" name="action" value="dec" aria-label="Decrease quantity">&minus;</button>
+                </form>
+                <form method="post" action="{{ url_for('cart_update', item_id=item.item_id) }}" class="qty-set">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="set">
+                  <input class="qty-input" type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ [item.stock, 99]|min if item.stock > 0 else 1 }}" aria-label="Quantity for {{ item.name }}">
+                  <button class="btn btn-outline btn-sm" type="submit">Update</button>
+                </form>
+                <form method="post" action="{{ url_for('cart_update', item_id=item.item_id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-outline btn-sm" type="submit" name="action" value="inc" aria-label="Increase quantity">+</button>
+                </form>
+              </div>
+            </td>
+            <td data-label="Subtotal"><strong>{{ item.line_total|money }}</strong></td>
+            <td data-label="">
+              <form method="post" action="{{ url_for('cart_remove', item_id=item.item_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-danger btn-sm" type="submit">Remove</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <aside class="card summary">
+      <h2>Order summary</h2>
+      <div class="summary-row"><span>Subtotal</span><span>{{ total|money }}</span></div>
+      <div class="summary-row"><span>Delivery</span><span>Free</span></div>
+      <div class="summary-row summary-total"><span>Total</span><span>{{ total|money }}</span></div>
+      <a class="btn btn-primary btn-block" href="{{ url_for('checkout') }}">Proceed to Checkout</a>
+      <a class="btn btn-outline btn-block" href="{{ url_for('index') }}">Continue Shopping</a>
+    </aside>
+  </div>
+{% else %}
+  <section class="card narrow center empty-state">
+    <h2>Your cart is empty</h2>
+    <p>Looks like you have not added anything yet.</p>
+    <a class="btn btn-primary" href="{{ url_for('index') }}">Start shopping</a>
+  </section>
+{% endif %}
+{% endblock %}

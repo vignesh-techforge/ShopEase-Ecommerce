@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}Home{% endblock %} | ShopEase</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <nav class="navbar container">
+      <a class="brand" href="{{ url_for('index') }}">&#128717; Shop<span>Ease</span></a>
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="{{ url_for('index') }}">Shop</a></li>
+        {% if current_user %}
+          <li><a href="{{ url_for('cart') }}">Cart{% if cart_count %} <span class="cart-badge">{{ cart_count }}</span>{% endif %}</a></li>
+          <li><a href="{{ url_for('orders') }}">My Orders</a></li>
+          {% if current_user['role'] == 'admin' %}
+            <li><a href="{{ url_for('admin_dashboard') }}">Admin</a></li>
+          {% endif %}
+          <li class="nav-user">Hi, {{ current_user['name'] }}</li>
+          <li>
+            <form method="post" action="{{ url_for('logout') }}" class="inline-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-outline btn-sm" type="submit">Logout</button>
+            </form>
+          </li>
+        {% else %}
+          <li><a href="{{ url_for('login') }}">Login</a></li>
+          <li><a class="btn btn-primary btn-sm" href="{{ url_for('register') }}">Register</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </header>
+
+  <main class="container main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-area">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ 'success' if category == 'success' else 'error' }}" role="alert">
+              <span>{{ message }}</span>
+              <button type="button" class="flash-close" aria-label="Dismiss">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; 2026 ShopEase &ndash; Internship project. Payments are simulated (Cash on Delivery); no real transactions are processed.</p>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

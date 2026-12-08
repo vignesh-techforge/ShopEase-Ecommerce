@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ product['name'] if product else 'Shop' }}{% endblock %}
+
+{% macro product_image(p) -%}
+  {% if p['image_url'] -%}
+    <img class="product-img" src="{{ p['image_url'] }}" alt="{{ p['name'] }}" data-initial="{{ p['name'][:1]|upper }}" loading="lazy">
+  {%- else -%}
+    <div class="img-placeholder">{{ p['name'][:1]|upper }}</div>
+  {%- endif %}
+{%- endmacro %}
+
+{% macro stock_label(p) -%}
+  {% if p['stock'] == 0 %}<span class="badge badge-out">Out of stock</span>
+  {% elif p['stock'] <= 5 %}<span class="badge badge-low">Only {{ p['stock'] }} left</span>
+  {% else %}<span class="badge badge-in">In stock: {{ p['stock'] }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro add_form(p) -%}
+  <form method="post" action="{{ url_for('cart_add', product_id=p['id']) }}" class="add-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="return_to" value="{{ request.full_path.rstrip('?') }}">
+    <input class="qty-input" type="number" name="quantity" value="1" min="1" max="{{ [p['stock'], 99]|min if p['stock'] > 0 else 1 }}" aria-label="Quantity" {% if p['stock'] == 0 %}disabled{% endif %}>
+    <button class="btn btn-primary" type="submit" {% if p['stock'] == 0 %}disabled{% endif %}>Add to Cart</button>
+  </form>
+{%- endmacro %}
+
+{% block content %}
+{% if product %}
+  <a class="back-link" href="{{ url_for('index') }}">&larr; Back to products</a>
+  <section class="product-detail card">
+    <div class="detail-image">{{ product_image(product) }}</div>
+    <div class="detail-info">
+      <span class="category-tag">{{ product['category'] }}</span>
+      <h1>{{ product['name'] }}</h1>
+      <p class="price price-lg">{{ product['price']|money }}</p>
+      <p>{{ stock_label(product) }}</p>
+      <p class="description">{{ product['description'] or 'No description available.' }}</p>
+      {{ add_form(product) }}
+    </div>
+  </section>
+{% else %}
+  <section class="hero">
+    <h1>Find something you love</h1>
+    <p>Quality products, simple checkout, delivered to your door.</p>
+    <form class="search-form" method="get" action="{{ url_for('index') }}">
+      <input type="search" name="q" value="{{ q }}" placeholder="Search products..." aria-label="Search products" maxlength="100">
+      <select name="category" aria-label="Filter by category">
+        <option value="">All categories</option>
+        {% for c in categories %}
+          <option value="{{ c }}" {% if c == selected_category %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-primary" type="submit">Search</button>
+      {% if q or selected_category %}<a class="btn btn-outline" href="{{ url_for('index') }}">Clear</a>{% endif %}
+    </form>
+  </section>
+
+  {% if products %}
+    <p class="result-count">{{ products|length }} product{{ '' if products|length == 1 else 's' }} found</p>
+    <section class="product-grid">
+      {% for p in products %}
+        <article class="product-card card">
+          <a class="card-image" href="{{ url_for('product_detail', product_id=p['id']) }}">{{ product_image(p) }}</a>
+          <div class="card-body">
+            <span class="category-tag">{{ p['category'] }}</span>
+            <h2 class="product-title"><a href="{{ url_for('product_detail', product_id=p['id']) }}">{{ p['name'] }}</a></h2>
+            <p class="description clamp">{{ p['description'] }}</p>
+            <div class="card-meta">
+              <span class="price">{{ p['price']|money }}</span>
+              {{ stock_label(p) }}
+            </div>
+            {{ add_form(p) }}
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+  {% else %}
+    <section class="card narrow center empty-state">
+      <h2>No products found</h2>
+      <p>Try a different search term or category.</p>
+      <a class="btn btn-primary" href="{{ url_for('index') }}">View all products</a>
+    </section>
+  {% endif %}
+{% endif %}
+{% endblock %}

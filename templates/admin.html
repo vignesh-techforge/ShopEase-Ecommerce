@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<h1>Admin Dashboard</h1>
+
+<section class="stats">
+  <div class="card stat"><span class="stat-number">{{ stats.products }}</span><span class="muted">Products</span></div>
+  <div class="card stat"><span class="stat-number">{{ stats.orders }}</span><span class="muted">Orders</span></div>
+  <div class="card stat"><span class="stat-number">{{ stats.pending }}</span><span class="muted">Pending orders</span></div>
+  <div class="card stat"><span class="stat-number">{{ stats.users }}</span><span class="muted">Customers</span></div>
+</section>
+
+<section class="card" id="product-form">
+  <h2>{{ 'Edit product #' ~ editing_id if editing_id else 'Add a new product' }}</h2>
+  <form method="post"
+        action="{{ url_for('admin_edit_product', product_id=editing_id) if editing_id else url_for('admin_add_product') }}"
+        novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="name">Product name</label>
+        <input type="text" id="name" name="name" value="{{ form['name'] }}" required maxlength="120">
+      </div>
+      <div class="form-group">
+        <label for="category">Category</label>
+        <input type="text" id="category" name="category" value="{{ form['category'] }}" maxlength="50" placeholder="General">
+      </div>
+      <div class="form-group">
+        <label for="price">Price (&#8377;)</label>
+        <input type="number" id="price" name="price" value="{{ form['price'] }}" required min="0" step="0.01">
+      </div>
+      <div class="form-group">
+        <label for="stock">Stock quantity</label>
+        <input type="number" id="stock" name="stock" value="{{ form['stock'] }}" required min="0" step="1">
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="image_url">Image URL <small>(optional, http:// or https://)</small></label>
+      <input type="url" id="image_url" name="image_url" value="{{ form['image_url'] }}" maxlength="500" placeholder="Leave empty to use a placeholder">
+    </div>
+    <div class="form-group">
+      <label for="description">Description</label>
+      <textarea id="description" name="description" rows="3" maxlength="1000">{{ form['description'] }}</textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" type="submit">{{ 'Save changes' if editing_id else 'Add product' }}</button>
+      {% if editing_id %}<a class="btn btn-outline" href="{{ url_for('admin_dashboard') }}">Cancel</a>{% endif %}
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Products</h2>
+  {% if products %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>ID</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for p in products %}
+        <tr>
+          <td data-label="ID">{{ p['id'] }}</td>
+          <td data-label="Name">{{ p['name'] }}</td>
+          <td data-label="Category">{{ p['category'] }}</td>
+          <td data-label="Price">{{ p['price']|money }}</td>
+          <td data-label="Stock">{{ p['stock'] }}</td>
+          <td data-label="Actions">
+            <div class="btn-row">
+              <a class="btn btn-outline btn-sm" href="{{ url_for('admin_edit_product', product_id=p['id']) }}#product-form">Edit</a>
+              <form method="post" action="{{ url_for('admin_delete_product', product_id=p['id']) }}"
+                    data-confirm="Delete '{{ p['name']|replace("'", '') }}'? This cannot be undone.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="muted">No products yet. Add your first product above.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>All orders</h2>
+  {% if orders %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Total</th><th>Status</th><th>Update status</th></tr></thead>
+      <tbody>
+        {% for o in orders %}
+        <tr>
+          <td data-label="Order">#{{ o['id'] }}</td>
+          <td data-label="Customer">
+            {{ o['customer_name'] }}
+            <div class="muted small">{{ o['user_email'] }}</div>
+            <details>
+              <summary class="small">Items &amp; address</summary>
+              <ul class="plain-list small">
+                {% for it in items_by_order.get(o['id'], []) %}
+                  <li>{{ it['product_name'] }} &times; {{ it['quantity'] }} ({{ it['price']|money }})</li>
+                {% endfor %}
+              </ul>
+              <p class="small address">{{ o['address'] }}</p>
+            </details>
+          </td>
+          <td data-label="Date">{{ o['created_at'] }} UTC</td>
+          <td data-label="Total">{{ o['total']|money }}</td>
+          <td data-label="Status"><span class="status status-{{ o['status']|lower }}">{{ o['status'] }}</span></td>
+          <td data-label="Update status">
+            {% if o['status'] == 'Cancelled' %}
+              <span class="muted small">Final</span>
+            {% else %}
+              <form method="post" action="{{ url_for('admin_update_order_status', order_id=o['id']) }}" class="status-form"
+                    data-confirm-if-value="Cancelled" data-confirm-text="Cancel this order? Stock will be returned and this cannot be undone.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <select name="status" aria-label="Status for order {{ o['id'] }}">
+                  {% for s in ORDER_STATUSES %}
+                    <option value="{{ s }}" {% if s == o['status'] %}selected{% endif %}>{{ s }}</option>
+                  {% endfor %}
+                </select>
+                <button class="btn btn-primary btn-sm" type="submit">Update</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="muted">No orders have been placed yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

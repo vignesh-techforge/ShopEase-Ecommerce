@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Order #' ~ order['id'] if order else 'My Orders' }}{% endblock %}
+{% block content %}
+{% if order %}
+  <a class="back-link" href="{{ url_for('orders') }}">&larr; Back to my orders</a>
+  <h1>Order #{{ order['id'] }}</h1>
+  <div class="order-layout">
+    <section class="card">
+      <h2>Items</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Product</th><th>Price</th><th>Qty</th><th>Subtotal</th></tr></thead>
+          <tbody>
+            {% for it in items %}
+            <tr>
+              <td data-label="Product">{{ it['product_name'] }}</td>
+              <td data-label="Price">{{ it['price']|money }}</td>
+              <td data-label="Qty">{{ it['quantity'] }}</td>
+              <td data-label="Subtotal">{{ (it['price'] * it['quantity'])|money }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="summary-row summary-total"><span>Total</span><span>{{ order['total']|money }}</span></div>
+    </section>
+    <aside class="card summary">
+      <h2>Order details</h2>
+      <div class="summary-row"><span>Status</span><span class="status status-{{ order['status']|lower }}">{{ order['status'] }}</span></div>
+      <div class="summary-row"><span>Placed on</span><span>{{ order['created_at'] }} UTC</span></div>
+      <div class="summary-row"><span>Payment</span><span>{{ order['payment_method'] }}</span></div>
+      <hr>
+      <p><strong>{{ order['customer_name'] }}</strong></p>
+      <p class="address">{{ order['address'] }}</p>
+    </aside>
+  </div>
+{% else %}
+  <h1>My Orders</h1>
+  {% if orders %}
+    <div class="card table-wrap">
+      <table class="table">
+        <thead><tr><th>Order</th><th>Date</th><th>Total</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for o in orders %}
+          <tr>
+            <td data-label="Order">#{{ o['id'] }}</td>
+            <td data-label="Date">{{ o['created_at'] }} UTC</td>
+            <td data-label="Total">{{ o['total']|money }}</td>
+            <td data-label="Status"><span class="status status-{{ o['status']|lower }}">{{ o['status'] }}</span></td>
+            <td data-label=""><a class="btn btn-outline btn-sm" href="{{ url_for('order_detail', order_id=o['id']) }}">View details</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <section class="card narrow center empty-state">
+      <h2>No orders yet</h2>
+      <p>When you place an order, you can track it here.</p>
+      <a class="btn btn-primary" href="{{ url_for('index') }}">Start shopping</a>
+    </section>
+  {% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Checkout{% endblock %}
+{% block content %}
+<h1>Checkout</h1>
+<div class="cart-layout">
+  <section class="card">
+    <h2>Delivery details</h2>
+    <form method="post" action="{{ url_for('checkout') }}" id="checkoutForm" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="checkout_token" value="{{ checkout_token }}">
+      <div class="form-group">
+        <label for="customer_name">Full name</label>
+        <input type="text" id="customer_name" name="customer_name" value="{{ customer_name }}" required minlength="2" maxlength="100">
+      </div>
+      <div class="form-group">
+        <label for="address">Delivery address</label>
+        <textarea id="address" name="address" rows="4" required minlength="10" maxlength="500" placeholder="House no., street, city, state, PIN code">{{ address }}</textarea>
+      </div>
+      <div class="form-group">
+        <label>Payment method</label>
+        <div class="payment-box">
+          <strong>{{ payment_method }}</strong>
+          <p class="muted small">This is a simulated payment method for demonstration. No real payment is processed &ndash; you would pay on delivery.</p>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">Place Order</button>
+    </form>
+  </section>
+
+  <aside class="card summary">
+    <h2>Order summary</h2>
+    {% for item in items %}
+      <div class="summary-row">
+        <span>{{ item.name }} &times; {{ item.quantity }}</span>
+        <span>{{ item.line_total|money }}</span>
+      </div>
+    {% endfor %}
+    <div class="summary-row"><span>Delivery</span><span>Free</span></div>
+    <div class="summary-row summary-total"><span>Total</span><span>{{ total|money }}</span></div>
+    <a class="btn btn-outline btn-block" href="{{ url_for('cart') }}">Edit cart</a>
+  </aside>
+</div>
+{% endblock %}
